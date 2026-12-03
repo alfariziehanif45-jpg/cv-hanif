@@ -15,8 +15,9 @@ const I18N = { en: {
   hero_desc: "I'm a student interested in technology, web development, mobile development, and the digital world.",
   btn_projects: "View Projects", btn_cv: "Download CV",
   t_about: "About Me", about_h3: "Get To Know Me",
-  about_p1: "Hi, I'm Hanif. I'm a student with a strong interest in technology and application development.",
-  about_p2: "I enjoy learning how websites and apps can be made more engaging, interactive, and easy to use.",
+  about_p1: "Hi, I'm Hanif. I'm a D3 Informatics Management student at Universitas Sriwijaya with a strong interest in technology, web development, and mobile apps.",
+  about_p2: "I enjoy learning how websites and apps can be made more engaging, interactive, and easy to use. I've built several projects, such as RPG Gacha (a web-based game), Campus Lost (a mobile app for reporting lost items on campus), and Wisata Negara ASEAN (a tourism website with an interactive map). I built them using HTML, CSS, JavaScript, Laravel, Flutter, and Firebase.",
+  about_p3: "I'm also currently diving deeper into Python, Pandas, and Machine Learning, and have completed several courses on Kaggle. Outside of class, I'm active in the Relations Department (Internal) of BEM Fasilkom Unsri, which has helped me work in a team and communicate well. I'm always open to learning new things and collaborating on interesting projects.",
   lbl_name: "Name", lbl_job: "Profession", lbl_loc: "Location", job_val: "Student / Developer",
   st_certs: "Certificates", st_projects: "Projects", st_years: "Years Learning", st_tech: "Technologies",
   t_edu: "Education", edu_now: "2025 - Present", edu_unsri: "D3 Informatics Management student. Learning web, mobile, and information systems development.",
@@ -376,6 +377,70 @@ function countTo(el, to, suffix = "") {
   $$("[data-auto],[data-count]").forEach(el => io.observe(el));
 })();
 
+/* ===== ABOUT: TULISAN MUNCUL SEPERTI DIKETIK OLEH KODE ===== */
+(() => {
+  const box = $("#codeIntro"); if (!box) return;
+  const code = $("#ciCode"), cmd = $("#ciCmd"), outs = $$("#ciOut p"), CMD = "node about.js";
+  // token: ⟦kelas|teks⟧ (k=keyword, s=string, f=function, c=comment)
+  const SRC = [
+    "⟦k|import⟧ { Developer } ⟦k|from⟧ ⟦s|\"./hanif\"⟧;",
+    "",
+    "⟦k|const⟧ me = ⟦k|new⟧ ⟦f|Developer⟧(⟦s|\"Hanif\"⟧);",
+    "me.⟦f|introduce⟧(); ⟦c|// about me⟧"
+  ];
+  const parseTok = l => { const o = []; l.replace(/⟦(\w)\|(.*?)⟧|([^⟦]+)/g, (m, c, a) => { o.push(c ? [c, a] : ["", m]); return m; }); return o; };
+  const LINES = SRC.map(parseTok), TOTAL = LINES.reduce((n, l) => n + l.reduce((m, t) => m + t[1].length, 0) + 1, 0);
+  const caret = document.createElement("span"); caret.className = "caret";
+  const frame = () => new Promise(r => requestAnimationFrame(r)), sleep = ms => new Promise(r => setTimeout(r, ms));
+  let run = 0, started = false;
+
+  function paintCode(n, withCaret) {
+    code.textContent = ""; let left = n, last = null;
+    for (const line of LINES) {
+      if (left <= 0) break;
+      const row = document.createElement("div"); row.className = "ci-line"; last = row;
+      for (const [c, tx] of line) {
+        if (left <= 0) break;
+        const part = tx.slice(0, left); left -= part.length;
+        const sp = document.createElement("span"); if (c) sp.className = c; sp.textContent = part; row.appendChild(sp);
+      }
+      left -= 1; code.appendChild(row);
+    }
+    if (withCaret && last) last.appendChild(caret);
+  }
+  function clearAll() { caret.remove(); code.textContent = ""; cmd.textContent = ""; outs.forEach(p => p.textContent = ""); }
+  function showAll() {
+    caret.remove(); box.classList.remove("typing"); paintCode(TOTAL, false); cmd.textContent = CMD;
+    outs.forEach(p => p.textContent = t(p.dataset.i18n));
+  }
+  async function typeN(total, cps, fn, id) {
+    const s = performance.now();
+    for (let n = 0; n < total;) {
+      await frame(); if (id !== run) return false;
+      n = Math.min(total, Math.floor((performance.now() - s) / 1000 * cps)); fn(n);
+    }
+    return true;
+  }
+  async function play() {
+    started = true; const id = ++run; clearAll(); box.classList.add("typing");
+    if (!await typeN(TOTAL, 48, n => paintCode(n, true), id)) return;
+    paintCode(TOTAL, false); await sleep(300); if (id !== run) return;
+    if (!await typeN(CMD.length, 14, n => { cmd.textContent = CMD.slice(0, n); cmd.appendChild(caret); }, id)) return;
+    await sleep(450); if (id !== run) return;
+    for (const p of outs) {
+      const full = t(p.dataset.i18n);
+      if (!await typeN(full.length, 200, n => { p.textContent = full.slice(0, n); p.appendChild(caret); }, id)) return;
+      p.textContent = full;
+    }
+    caret.remove(); box.classList.remove("typing");
+  }
+  box.addEventListener("click", () => { if (box.classList.contains("typing")) { run++; showAll(); } });
+  langHooks.push(() => { run++; started ? showAll() : clearAll(); });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { started = true; showAll(); return; }
+  clearAll();
+  new IntersectionObserver((es, io) => es.forEach(e => { if (e.isIntersecting && !started) { io.disconnect(); play(); } }), { threshold: .35 }).observe(box);
+})();
+
 /* ===== MOBILE MENU ===== */
 const menuToggle = $(".menu-toggle"), navMenu = $(".nav-menu");
 menuToggle.addEventListener("click", () => {
@@ -560,7 +625,7 @@ onReady(() => setTimeout(() => {
   const sec = id => document.getElementById(id);
   const cmds = {
     help() { print(t("tm_help"), "hd"); },
-    about() { print(t("about_p1"), "ok"); print(t("about_p2")); },
+    about() { print(t("about_p1"), "ok"); print(t("about_p2")); print(t("about_p3")); },
     whoami() { print("hanif — " + t("job_val") + " @ Universitas Sriwijaya", "ok"); },
     skills() { $$(".tech span").forEach(s => print("  [✔] " + s.textContent)); print("→ " + t("learning") + ": " + $$(".learn-card .skill-header span:first-child").map(s => s.textContent).join(", "), "hd"); },
     education() { $$(".timeline-content", sec("education")).forEach(c => { print(c.querySelector("span").textContent + "  " + c.querySelector("h3").textContent, "ok"); }); },
